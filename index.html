@@ -119,6 +119,9 @@
       <table id="histTable"></table>
     </div>
     <div class="row">
+      <button class="btn sec" id="backup">💾 Sauvegarder</button>
+      <button class="btn sec" id="restore">📂 Restaurer</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
       <button class="btn sec" id="export">Exporter (CSV)</button>
       <button class="btn sec" id="clear">Tout effacer</button>
     </div>
@@ -136,7 +139,7 @@
       <li><b>Soustraire en avançant</b> : 52 − 47, compte de 47 à 52 : +3 jusqu'à 50, +2 jusqu'à 52, donc 5.</li>
       <li><b>Vérifier avec l'addition</b> : 83 − 27 = 56 ? Vérifie : 56 + 27 = 83. ✔</li>
     </ol>
-    <p class="muted" style="font-size:.75rem">Version 5</p>
+    <p class="muted" style="font-size:.75rem">Version 6</p>
     <p class="muted">5 minutes par jour suffisent. Quand tu fais moins de 2 secondes par calcul, passe au niveau suivant !</p>
   </div>
 </div>
@@ -308,6 +311,35 @@ function drawChart(d) {
 $('start').onclick = start; $('again').onclick = start;
 $('back').onclick = () => { $('result').style.display = 'none'; $('setup').style.display = 'block'; };
 $('clear').onclick = () => { if (confirm('Effacer tous les records et l\'historique ?')) { localStorage.removeItem(KEY); refresh(); } };
+// Sauvegarde / restauration dans un fichier (app Fichiers sur iPhone)
+$('backup').onclick = async () => {
+  const d = load();
+  const name = 'calcul-eclair-sauvegarde-' + new Date().toISOString().slice(0,10) + '.json';
+  const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Sauvegarde Calcul éclair' });
+      return;
+    }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+};
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.history) || typeof d.records !== 'object') throw new Error();
+      if (!confirm(`Restaurer ${d.history.length} partie(s) ? Les résultats actuels seront remplacés.`)) return;
+      save(d); refresh(); alert('Résultats restaurés ✅');
+    } catch (err) { alert("Ce fichier n'est pas une sauvegarde Calcul éclair."); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+};
 $('export').onclick = () => {
   const d = load();
   const rows = [['date','niveau','type','temps_s','erreurs','record']].concat(d.history.map(s => [s.date, LEVELS[s.level], MODES[s.mode], (s.ms/1000).toFixed(1), s.errors, s.rec?'oui':'']));
@@ -315,7 +347,7 @@ $('export').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calcul-eclair.csv'; a.click();
 };
 // Mise à jour automatique : vérifie s'il existe une nouvelle version
-const APP_VERSION = '5';
+const APP_VERSION = '6';
 function checkUpdate() {
   if (location.protocol !== 'https:' || playing) return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
