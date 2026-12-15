@@ -136,6 +136,7 @@
       <li><b>Soustraire en avançant</b> : 52 − 47, compte de 47 à 52 : +3 jusqu'à 50, +2 jusqu'à 52, donc 5.</li>
       <li><b>Vérifier avec l'addition</b> : 83 − 27 = 56 ? Vérifie : 56 + 27 = 83. ✔</li>
     </ol>
+    <p class="muted" style="font-size:.75rem">Version 5</p>
     <p class="muted">5 minutes par jour suffisent. Quand tu fais moins de 2 secondes par calcul, passe au niveau suivant !</p>
   </div>
 </div>
@@ -313,6 +314,17 @@ $('export').onclick = () => {
   const blob = new Blob(['\ufeff' + rows.map(r => r.join(';')).join('\n')], { type:'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'calcul-eclair.csv'; a.click();
 };
+// Mise à jour automatique : vérifie s'il existe une nouvelle version
+const APP_VERSION = '5';
+function checkUpdate() {
+  if (location.protocol !== 'https:' || playing) return;
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : null)
+    .then(v => { v = v && v.trim(); if (v && v !== APP_VERSION) location.replace(location.pathname + '?v=' + v); })
+    .catch(() => {});
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 refresh();
 </script>
 </body>
