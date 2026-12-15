@@ -34,6 +34,8 @@
   .q { font-size:3.4rem; font-weight:700; margin:24px 0 14px; letter-spacing:1px; }
   #ans { font-size:2.6rem; width:220px; text-align:center; border:3px solid #ccc; border-radius:14px; padding:6px; outline:none; }
   #ans:focus { border-color:var(--accent); }
+  .pop { animation: pop .6s ease-out; color:var(--accent); }
+  @keyframes pop { 0%{transform:scale(1.8);opacity:0} 40%{opacity:1} 100%{transform:scale(1)} }
   .shake { animation: shake .3s; border-color:var(--ko) !important; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
   .bar { height:10px; background:#eee; border-radius:6px; overflow:hidden; margin-top:18px; }
@@ -176,13 +178,33 @@ document.querySelectorAll('#modes .opt').forEach(b => b.onclick = () => { mode =
 const $ = id => document.getElementById(id);
 const ans = $('ans');
 
+let cdTimer = null;
 function start() {
   qs = []; let prev = '';
   while (qs.length < N) { const q = makeQ(); if (q.text !== prev) { qs.push(q); prev = q.text; } }
-  idx = 0; errors = 0; playing = true;
+  idx = 0; errors = 0; playing = false;
   $('setup').style.display = 'none'; $('result').style.display = 'none'; $('game').style.display = 'block';
-  show(); t0 = performance.now(); if (document.activeElement) document.activeElement.blur();
-  clearInterval(timerId); timerId = setInterval(() => $('timer').textContent = fmt(performance.now()-t0), 100);
+  if (document.activeElement) document.activeElement.blur();
+  clearInterval(timerId); clearTimeout(cdTimer);
+  $('count').textContent = `1 / ${N}`; $('errs').textContent = 'Erreurs : 0'; $('timer').textContent = fmt(0);
+  $('prog').style.width = '0%'; ans.value = '';
+  const q = $('question');
+  const steps = ['3', '2', '1', 'Partez !'];
+  let i = 0;
+  const tick = () => {
+    q.textContent = steps[i];
+    q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop');
+    i++;
+    if (i < steps.length) cdTimer = setTimeout(tick, 1000);
+    else cdTimer = setTimeout(go, 600);
+  };
+  tick();
+}
+function go() {
+  playing = true;
+  $('question').classList.remove('pop');
+  show(); t0 = performance.now();
+  timerId = setInterval(() => $('timer').textContent = fmt(performance.now()-t0), 100);
 }
 function show() {
   $('question').textContent = qs[idx].text + ' = ?';
@@ -225,7 +247,7 @@ $('pad').addEventListener('pointerdown', e => {
   else { ans.value += b.textContent; check(); }
 });
 
-function stop() { playing = false; clearInterval(timerId); $('game').style.display = 'none'; $('setup').style.display = 'block'; }
+function stop() { playing = false; clearInterval(timerId); clearTimeout(cdTimer); $('question').classList.remove('pop'); $('game').style.display = 'none'; $('setup').style.display = 'block'; }
 
 function finish() {
   playing = false; clearInterval(timerId);
