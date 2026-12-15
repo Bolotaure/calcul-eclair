@@ -181,7 +181,6 @@ function start() {
   $('setup').style.display = 'none'; $('result').style.display = 'none'; $('game').style.display = 'block';
   show(); t0 = performance.now(); if (document.activeElement) document.activeElement.blur();
   clearInterval(timerId); timerId = setInterval(() => $('timer').textContent = fmt(performance.now()-t0), 100);
-  ans.focus();
 }
 function show() {
   $('question').textContent = qs[idx].text + ' = ?';
